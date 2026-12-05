@@ -1,0 +1,18 @@
+{
+  "name": "denis-kras",
+  "owner": {
+    "name": "denis-kras",
+    "url": "https://github.com/denis-kras"
+  },
+  "description": "Claude Code plugins by denis-kras.",
+  "plugins": [
+    {
+      "name": "ecotier",
+      "source": {
+        "source": "github",
+        "repo": "denis-kras/ecotier"
+      },
+      "description": "Standing model routing policy: the session model is a ceiling, not a default. Ships the routing skill. Standing delegation is opt-in: the user enables it with their own rules file, and the plugin runs no hooks."
+    }
+  ]
+}

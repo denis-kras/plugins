@@ -1,0 +1,16 @@
+# Pin line endings in the repo. Without this, each machine's core.autocrlf setting
+# decides them: one checks the tree out as CRLF, another as LF, and the next commit
+# from either shows every line of every touched file as changed.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ttf binary
+*.otf binary
+*.woff2 binary
+*.mp4 binary
+*.zip binary
+*.exe binary
+*.dll binary
