@@ -13,6 +13,11 @@
         "repo": "denis-kras/ecotier"
       },
       "description": "Standing model routing policy: the session model is a ceiling, not a default. Ships the routing skill. Standing delegation is opt-in: the user enables it with their own rules file, and the plugin runs no hooks."
+    },
+    {
+      "name": "ecotier-limits",
+      "source": "./ecotier-limits",
+      "description": "Add-on for ecotier's Eco-Fable mode. One hook that tells the session which plan limit is further along, the weekly total or the Fable share. It does nothing while the mode is off. Installed by /ecotier:enable-eco-fable."
     }
   ]
 }

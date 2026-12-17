@@ -1,0 +1,15 @@
+{
+  "name": "ecotier-limits",
+  "description": "Add-on for the ecotier plugin. While Eco-Fable mode is on, one hook tells the session which plan limit is further along, the weekly total or the Fable share, so the mode saves Fable only when Fable is the tighter limit. Does nothing while the mode is off.",
+  "version": "0.1.0",
+  "author": {
+    "name": "denis-kras"
+  },
+  "license": "MIT",
+  "keywords": [
+    "ecotier",
+    "usage-limits",
+    "fable",
+    "hook"
+  ]
+}
