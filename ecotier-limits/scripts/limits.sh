@@ -19,9 +19,10 @@
 #
 # The two fields it reads (unifiedWindows.seven_day and usageScopes) are not in the documented
 # part of that event. If they are missing or change, the line says so and the mode saves Fable.
+# Other fields of the event are not read, whatever they hold.
 #
 # It always exits 0. Options, for use by hand: --now reads the figures before answering.
-# Tested with Claude Code 2.1.351.
+# Tested with Claude Code 2.1.351 and 2.1.358.
 
 MAX_AGE=300        # seconds an answer is fresh
 STALE_OK=3600      # seconds an old answer may still be shown while a new one is fetched
@@ -86,7 +87,20 @@ fetch() { # make the small call and save the figures, or the reason there are no
     if ! is_number "$week"; then
         fail "Claude Code sent no weekly figure (the layout of its usage report may have changed)"; return
     fi
-    scopes=$(printf '%s' "$event" | sed -n 's/.*"usageScopes":\(.*\)/\1/p')
+    # Only the usageScopes object itself, cut at its closing brace: Claude Code 2.1.358 sends a
+    # fastWeeklyPace object after it, and that one has a "utilization" of its own.
+    scopes=$(printf '%s' "$event" | awk '{
+        i = index($0, "\"usageScopes\":{")
+        if (!i) exit
+        s = substr($0, i + 14); n = length(s); depth = 0; quoted = 0
+        for (k = 1; k <= n; k++) {
+            c = substr(s, k, 1)
+            if (quoted) { if (c == "\\") k++; else if (c == "\"") quoted = 0; continue }
+            if (c == "\"") quoted = 1
+            else if (c == "{") depth++
+            else if (c == "}" && --depth == 0) { print substr(s, 1, k); exit }
+        }
+    }')
     count=$(printf '%s' "$scopes" | grep -o '"utilization":[0-9.]*' | wc -l | tr -d ' ')
     if [ "$count" = 0 ]; then
         fail "Claude Code sent no model limit, so this plan may have no separate Fable limit"; return

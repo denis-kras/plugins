@@ -26,7 +26,18 @@ sys.exit(int(os.environ.get("FAKE_EXIT", "0")))
 """
 
 
-def event(week, scopes=None, claimed=None, spaced=False):
+# The usage event in the layout Claude Code 2.1.358 sends (seen 2026-12-25). The figures, times
+# and ids are placeholders. It has one model limit, and after usageScopes a fastWeeklyPace object
+# that has a "utilization" of its own.
+LAYOUT_2_1_358 = ('{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":1900000000,'
+                  '"rateLimitType":"seven_day","overageStatus":"rejected","overageDisabledReason":"placeholder",'
+                  '"isUsingOverage":false,"unifiedWindows":{"seven_day":{"utilization":0.4,"resetsAt":1900000000,'
+                  '"status":"allowed"}},"usageScopes":{"others":{"264d05e766ec":{"utilization":0.1,'
+                  '"resets_at":1900000000,"at_limit":false}}},"fastWeeklyPace":{"utilization":0.4,'
+                  '"resetsAt":1900000000}},"uuid":"u","session_id":"s","written_at":"2026-01-01T00:00:00.000Z"}')
+
+
+def event(week, scopes=None, claimed=None, spaced=False, pace=None):
     usage = {}
     if claimed is not None:
         usage["claimed"] = {"usage_scope": "aaa", "utilization": claimed, "resets_at": RESET, "at_limit": False}
@@ -36,6 +47,8 @@ def event(week, scopes=None, claimed=None, spaced=False):
         info["unifiedWindows"] = {"seven_day": {"utilization": week, "resetsAt": RESET, "status": "allowed"},
                                   "seven_day_overage_included": {"utilization": 0.99, "resetsAt": RESET}}
     info["usageScopes"] = usage
+    if pace is not None:                   # sent AFTER the model limits since Claude Code 2.1.358
+        info["fastWeeklyPace"] = {"utilization": pace, "resetsAt": RESET}
     entry = {"type": "rate_limit_event", "rate_limit_info": info, "uuid": "u", "session_id": "s"}
     return json.dumps(entry) if spaced else json.dumps(entry, separators=(",", ":"))
 
@@ -144,6 +157,22 @@ def test_the_other_weekly_window_is_not_taken_for_the_week(box):
     assert "week 14%" in box.run()[1]
 
 
+def test_a_figure_after_the_model_limits_is_not_a_model_limit(box):
+    box.stream(event(0.40, {"264d05e766ec": 0.10}, pace=0.40))
+    assert box.run()[1] == "eco-fable: save total | week 40% used, Fable 10% used | read just now"
+
+
+def test_the_event_in_the_layout_claude_code_2_1_358_sends(box):
+    box.stream('{"type":"system","subtype":"init"}', LAYOUT_2_1_358, '{"type":"result"}')
+    assert box.run()[1] == "eco-fable: save total | week 40% used, Fable 10% used | read just now"
+
+
+def test_the_weekly_pace_is_not_taken_for_the_fable_limit(box):
+    box.stream(event(0.14, pace=0.14))     # no model limit at all: the pace figure must not stand in for one
+    out = box.run()[1]
+    assert "sent no model limit" in out and "Fable" not in out.split("limits unknown")[0]
+
+
 def test_spaces_in_the_json_do_not_matter(box):
     box.stream(event(0.14, {"x": 0.10}, spaced=True))
     assert box.run()[1].startswith("eco-fable: save total | week 14% used, Fable 10% used")
@@ -157,6 +186,8 @@ def test_spaces_in_the_json_do_not_matter(box):
     ([event(0.14)], "sent no model limit"),
     ([event(0.14, {"x": 0.1, "y": 0.2})], "sent 2 model limits"),
     ([event(0.14, {"x": 0.1}, claimed=0.3)], "sent 2 model limits"),
+    ([event(0.14, {"x": 0.1, "y": 0.2}, pace=0.14)], "sent 2 model limits"),
+    ([event(0.14, {"x": 0.1, "y": 0.2}, pace=0.14, spaced=True)], "sent 2 model limits"),
     (["not json at all"], "sent no usage figures"),
 ])
 def test_anything_unclear_is_unknown_and_saves_fable(box, lines, reason):
